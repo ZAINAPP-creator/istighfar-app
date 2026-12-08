@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <!-- وسوم التوافق الكامل مع الهواتف و Capacitor / PWA -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#040D0A">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="استغفارك قبل نومك">
+    <title>استغفارك قبل نومك | Istighfar Before Sleep</title>
+    <!-- رابط ديناميكي لملف Manifest لدعم التثبيت المباشر كتطبيق PWA -->
+    <link id="pwaManifestLink" rel="manifest" href="">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- خطوط عربية فاخرة: Amiri للأذكار و Tajawal للواجهة -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Tajawal', 'sans-serif'],
+                        serif: ['Amiri', 'serif'],
+                    },
+                    colors: {
+                        emeraldNight: {
+                            950: '#040D0A',
+                            900: '#081813',
+                            850: '#0C221B',
+                            800: '#112E25',
+                            700: '#183F33',
+                        },
+                        gold: {
+                            200: '#FDE68A',
+                            300: '#FCD34D',
+                            400: '#E5B95C',
+                            500: '#C89B3C',
+                            600: '#A37B27',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* إعدادات أساسية لتجربة تطبيق موبايل أصلية */
+        :root {
+            --sat: env(safe-area-inset-top, 0px);
+            --sab: env(safe-area-inset-bottom, 0px);
+        }
+
+        * {
+            -webkit-tap-highlight-color: transparent;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #040D0A;
+            color: #F3F6F4;
+            font-family: 'Tajawal', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            overscroll-behavior-y: none;
+            padding-top: var(--sat);
+            padding-bottom: calc(74px + var(--sab));
+        }
+
+        /* خلفية نجوم ليلية هادئة جداً */
+        .night-sky {
+            background-image:
+                radial-gradient(1px 1px at 15% 20%, rgba(252, 211, 77, 0.25), transparent),
+                radial-gradient(1.5px 1.5px at 75% 12%, rgba(255, 255, 255, 0.2), transparent),
+                radial-gradient(1px 1px at 45% 35%, rgba(255, 255, 255, 0.15), transparent),
+                radial-gradient(1.5px 1.5px at 85% 45%, rgba(252, 211, 77, 0.2), transparent),
+                radial-gradient(1px 1px at 25% 65%, rgba(255, 255, 255, 0.15), transparent);
+        }
+
+        /* شريط التنقل السفلي مع دعم Safe Area */
+        .bottom-nav {
+            padding-bottom: max(10px, var(--sab));
+        }
+
+        /* تأثير التموج عند الضغط على العداد */
+        .tap-ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(229, 185, 92, 0.35) 0%, rgba(229, 185, 92, 0) 70%);
+            transform: scale(0);
+            animation: rippleEffect 0.65s ease-out forwards;
+            pointer-events: none;
+        }
+
+        @keyframes rippleEffect {
+            to {
+                transform: scale(2.6);
+                opacity: 0;
+            }
+        }
+
+        /* انتقال حلقة التقدم الدائرية */
+        .progress-circle {
+            transition: stroke-dashoffset 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        /* نبضة هادئة للعداد */
+        @keyframes softGlow {
+            0%, 100% { box-shadow: 0 0 30px rgba(200, 155, 60, 0.12), inset 0 0 20px rgba(17, 46, 37, 0.8); }
+            50% { box-shadow: 0 0 45px rgba(200, 155, 60, 0.22), inset 0 0 25px rgba(24, 63, 51, 0.9); }
+        }
+        .counter-glow {
+            animation: softGlow 5s infinite ease-in-out;
+        }
+
+        /* إخفاء شريط التمرير مع السماح بالتمرير */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* انتقال سلس للتبويبات */
+        .tab-panel {
+            animation: fadeIn 0.25s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen night-sky flex flex-col">
+
+    <!-- شاشة ترحيب أولية (Splash / Welcome Overlay) تظهر لأول مرة فقط -->
+    <div id="welcomeOverlay" class="fixed inset-0 z-50 bg-emeraldNight-950/95 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-center hidden">
+        <div class="max-w-sm w-full bg-emeraldNight-900 border border-gold-500/30 rounded-3xl p-7 shadow-2xl">
+            <div class="w-20 h-20 mx-auto mb-5 rounded-3xl bg-gradient-to-br from-emeraldNight-800 to-emeraldNight-950 border border-gold-400/40 flex items-center justify-center shadow-lg">
+                <!-- أيقونة هلال ونجمة -->
+                <svg class="w-10 h-10 text-gold-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                    <path d="M19 3v4"/><path d="M21 5h-4"/>
+                </svg>
+            </div>
+            <h1 class="text-2xl font-extrabold text-gold-300 mb-2">استغفارك قبل نومك</h1>
+            <p class="text-sm text-emerald-100/80 leading-relaxed mb-6">
+                رفيقك الليلي الهادئ لختم يومك بالاستغفار والذكر، بتصميم مريح للعين وعدّاد ذكي ينقلك بين مراحل الجلسة بسلاسة.
+            </p>
+            <div class="space-y-2.5 text-right bg-emeraldNight-950/70 rounded-2xl p-4 mb-6 border border-emeraldNight-800 text-xs text-emerald-200/90">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-2 h-2 rounded-full bg-gold-400"></span>
+                    <span>6 مراحل مرتبة بإجمالي 129 ذكراً واستغفاراً</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <span class="w-2 h-2 rounded-full bg-gold-400"></span>
+                    <span>حفظ تلقائي لتقدمك وسلسلة أيامك المتتالية</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                    <span class="w-2 h-2 rounded-full bg-gold-400"></span>
+                    <span>يعمل بالكامل بدون إنترنت</span>
+                </div>
+            </div>
+            <button id="startAppBtn" class="w-full py-3.5 rounded-2xl bg-gradient-to-l from-gold-500 to-gold-400 text-emeraldNight-950 font-bold text-base shadow-lg shadow-gold-500/20 active:scale-95 transition-transform">
+                ابدأ جلستك الآن
+            </button>
+        </div>
+    </div>
+
+    <!-- الهيدر العلوي المدمج (App Header) -->
+    <header class="sticky top-0 z-30 bg-emeraldNight-950/85 backdrop-blur-lg border-b border-emeraldNight-800/70 px-4 py-3">
+        <div class="max-w-lg mx-auto flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-emeraldNight-800 border border-gold-500/30 flex items-center justify-center text-gold-300">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-base font-bold text-emerald-50 leading-tight">استغفارك قبل نومك</h1>
+                    <p id="headerSubtitle" class="text-[11px] text-gold-400/90">جلسة السكينة والمغفرة</p>
+                </div>
+            </div>
+
+            <!-- شارة سلسلة الأيام المتتالية (Streak Badge) -->
+            <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emeraldNight-900 border border-gold-500/25">
+                <svg class="w-4 h-4 text-gold-400" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2c.5 3.5-1.5 5.5-1.5 8.5 0 1.7 1.3 3 3 3s3-1.3 3-3c0-1.2-.5-2.3-1.2-3.2 2.4 1.3 4.2 3.9 4.2 6.9 0 4.3-3.5 7.8-7.8 7.8S4 18.5 4 14.2C4 9.5 7.8 5.2 12 2z"/>
+                </svg>
+                <span id="headerStreakCount" class="text-xs font-bold text-gold-300">0</span>
+                <span class="text-[11px] text-emerald-300/80">يوم</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- الحاوية الرئيسية للتبويبات -->
+    <main class="flex-1 w-full max-w-lg mx-auto px-4 pt-3 pb-4">
+
+        <!-- ========================================================= -->
+        <!-- التبويب الأول: الجلسة (Session Tab) -->
+        <!-- ========================================================= -->
+        <section id="tab-session" class="tab-panel flex flex-col justify-between min-h-[calc(100vh-155px)]">
+            
+            <!-- شريط تقدم المراحل الست -->
+            <div class="bg-emeraldNight-900/90 border border-emeraldNight-800 rounded-2xl p-3 mb-3">
+                <div class="flex items-center justify-between text-xs mb-2">
+                    <span id="stageStepLabel" class="font-bold text-gold-300">المرحلة 1 من 6</span>
+                    <span id="sessionTotalProgressText" class="text-emerald-300/80">0 / 129 إجمالي الجلسة</span>
+                </div>
+                <!-- 6 مقاطع بصرية تمثل المراحل -->
+                <div id="stageSegments" class="grid grid-cols-6 gap-1.5">
+                    <!-- يتم توليدها برمجياً -->
+                </div>
+            </div>
+
+            <!-- محتوى الجلسة النشطة -->
+            <div id="activeSessionView" class="flex-1 flex flex-col justify-between">
+                <!-- بطاقة الذكر الحالية -->
+                <div class="bg-gradient-to-b from-emeraldNight-900 to-emeraldNight-950 border border-emeraldNight-800 rounded-3xl p-5 shadow-xl relative overflow-hidden">
+                    <!-- شريط أدوات البطاقة: اسم المرحلة + التحكم بحجم الخط -->
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <span id="currentStageTitle" class="text-xs font-bold px-3 py-1 rounded-full bg-emeraldNight-800 text-gold-300 border border-gold-500/20">
+                            التهيئة والصلاة على النبي ﷺ
+                        </span>
+                        <div class="flex items-center gap-1 bg-emeraldNight-950/80 border border-emeraldNight-800 rounded-xl p-0.5">
+                            <button id="fontDecreaseBtn" title="تصغير الخط" class="w-7 h-7 rounded-lg text-xs font-bold text-emerald-300 hover:bg-emeraldNight-800 active:scale-90 transition">أ-</button>
+                            <button id="fontIncreaseBtn" title="تكبير الخط" class="w-7 h-7 rounded-lg text-xs font-bold text-gold-300 hover:bg-emeraldNight-800 active:scale-90 transition">أ+</button>
+                        </div>
+                    </div>
+
+                    <!-- نص الذكر المشكول -->
+                    <div class="min-h-[125px] flex items-center justify-center text-center my-2 px-1">
+                        <p id="dhikrText" class="font-serif text-[25px] leading-[1.85] text-emerald-50 transition-all duration-200">
+                            «اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى نَبِيِّنَا مُحَمَّدٍ»
+                        </p>
+                    </div>
+
+                    <!-- فضل الذكر / المعنى المختصر -->
+                    <div class="mt-3 pt-2.5 border-t border-emeraldNight-800/80 flex items-start gap-2 text-right">
+                        <svg class="w-4 h-4 text-gold-400 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>
+                        </svg>
+                        <p id="dhikrVirtue" class="text-xs text-emerald-200/80 leading-relaxed">
+                            افتتاح الجلسة بالصلاة على النبي ﷺ سبب لاستجابة الدعاء وانشراح الصدر.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- منطقة العداد الذكي الدائري -->
+                <div class="my-4 flex flex-col items-center justify-center">
+                    <div class="relative flex items-center justify-center">
+                        <!-- حلقة التقدم SVG -->
+                        <svg class="w-52 h-52 pointer-events-none" viewBox="0 0 200 200">
+                            <circle class="text-emeraldNight-800" stroke-width="9" stroke="currentColor" fill="transparent" r="88" cx="100" cy="100"/>
+                            <circle id="progressRing" class="progress-circle text-gold-400" stroke-width="9" stroke-dasharray="552.92" stroke-dashoffset="552.92" stroke-linecap="round" stroke="currentColor" fill="transparent" r="88" cx="100" cy="100"/>
+                        </svg>
+
+                        <!-- زر النقر المركزي -->
+                        <button id="tapCounterBtn" aria-label="اضغط للتسبيح" class="absolute w-40 h-40 rounded-full bg-gradient-to-b from-emeraldNight-800 to-emeraldNight-950 border-2 border-gold-500/40 active:scale-95 counter-glow flex flex-col items-center justify-center overflow-hidden cursor-pointer focus:outline-none transition-transform duration-100">
+                            <span class="text-[11px] text-emerald-300/75 mb-0.5">اضغط للعد</span>
+                            <div class="flex items-baseline gap-1">
+                                <span id="currentCountNum" class="text-4xl font-extrabold text-emerald-50 tabular-nums">0</span>
+                                <span class="text-base font-medium text-gold-400/80">/ <span id="targetCountNum">10</span></span>
+                            </div>
+                            <span id="remainingHint" class="text-[10px] text-gold-300/80 mt-1.5">المتبقي: 10</span>
+                        </button>
+                    </div>
+
+                    <!-- أزرار التحكم السريعة تحت العداد: تراجع (-1) وإعادة ضبط الجلسة -->
+                    <div class="flex items-center justify-center gap-3 mt-4 w-full">
+                        <button id="decrementBtn" class="px-4 py-2 rounded-xl bg-emeraldNight-900 hover:bg-emeraldNight-800 border border-emeraldNight-700 text-xs font-medium text-emerald-200 flex items-center gap-1.5 active:scale-95 transition">
+                            <svg class="w-3.5 h-3.5 text-gold-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
+                            <span>تراجع (-1)</span>
+                        </button>
+
+                        <button id="resetSessionConfirmBtn" class="px-4 py-2 rounded-xl bg-emeraldNight-900 hover:bg-emeraldNight-800 border border-emeraldNight-700 text-xs font-medium text-rose-300/90 flex items-center gap-1.5 active:scale-95 transition">
+                            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                            <span>إعادة ضبط الجلسة</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- شاشة إتمام الجلسة الاحتفالية الهادئة -->
+            <div id="completedSessionView" class="hidden flex-1 flex flex-col justify-center items-center text-center my-2">
+                <div class="w-full bg-gradient-to-b from-emeraldNight-900 to-emeraldNight-950 border border-gold-500/40 rounded-3xl p-6 shadow-2xl">
+                    <div class="w-16 h-16 mx-auto mb-4 rounded-full bg-gold-500/15 border border-gold-400/50 flex items-center justify-center text-gold-300">
+                        <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+                        </svg>
+                    </div>
+                    <h2 class="text-xl font-extrabold text-gold-300 mb-2">تقبّل الله طاعتك واستغفارك</h2>
+                    <p class="text-xs text-emerald-200/85 leading-relaxed mb-5">
+                        أتممت بفضل الله جميع مراحل جلسة الاستغفار قبل النوم (<span class="text-gold-300 font-bold">129</span> ذكراً).
+                    </p>
+
+                    <div class="bg-emeraldNight-950/90 border border-emeraldNight-800 rounded-2xl p-4 mb-6">
+                        <span class="text-[11px] text-gold-400 block mb-1.5">دعاء النوم الختامي</span>
+                        <p class="font-serif text-2xl text-emerald-50">«بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا»</p>
+                    </div>
+
+                    <button id="saveAndFinishBtn" class="w-full py-3.5 rounded-2xl bg-gradient-to-l from-gold-500 to-gold-400 text-emeraldNight-950 font-bold text-sm shadow-lg shadow-gold-500/20 active:scale-95 transition">
+                        إتمام وحفظ في السجل
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- التبويب الثاني: الجدول والإحصائيات (Schedule & Stats Tab) -->
+        <!-- ========================================================= -->
+        <section id="tab-stats" class="tab-panel hidden space-y-4">
+            <!-- بطاقات الإحصائيات الثلاث -->
+            <div class="grid grid-cols-3 gap-2.5">
+                <div class="bg-emeraldNight-900 border border-emeraldNight-800 rounded-2xl p-3 text-center">
+                    <span class="text-[11px] text-emerald-300/75 block mb-1">الجلسات المكتملة</span>
+                    <strong id="statCompletedSessions" class="text-xl font-extrabold text-gold-300 tabular-nums">0</strong>
+                </div>
+                <div class="bg-emeraldNight-900 border border-emeraldNight-800 rounded-2xl p-3 text-center">
+                    <span class="text-[11px] text-emerald-300/75 block mb-1">إجمالي الاستغفار</span>
+                    <strong id="statTotalIstighfar" class="text-xl font-extrabold text-emerald-50 tabular-nums">0</strong>
+                </div>
+                <div class="bg-emeraldNight-900 border border-emeraldNight-800 rounded-2xl p-3 text-center">
+                    <span class="text-[11px] text-emerald-300/75 block mb-1">الأيام المتتالية</span>
+                    <strong id="statStreakDays" class="text-xl font-extrabold text-gold-400 tabular-nums">0</strong>
+                </div>
+            </div>
+
+            <!-- عنوان جدول المراحل -->
+            <div class="flex items-center justify-between pt-1">
+                <h2 class="text-sm font-bold text-emerald-100">جدول مراحل الجلسة الليلية</h2>
+                <span class="text-[11px] text-emerald-400">اضغط على أي مرحلة للانتقال</span>
+            </div>
+
+            <!-- قائمة المراحل الكاملة -->
+            <div id="scheduleCardsList" class="space-y-2.5">
+                <!-- يتم توليدها برمجياً -->
+            </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- التبويب الثالث: الإعدادات (Settings Tab) -->
+        <!-- ========================================================= -->
+        <section id="tab-settings" class="tab-panel hidden space-y-4">
+            
+            <!-- قسم الصوت والاهتزاز -->
+            <div class="bg-emeraldNight-900 border border-emeraldNight-800 rounded-3xl p-4 space-y-4">
+                <h2 class="text-sm font-bold text-gold-300 border-b border-emeraldNight-800 pb-2.5">التجربة الحسية والتنبيهات</h2>
+
+                <!-- خيار الصوت عند التسبيح -->
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-emerald-50">صوت النقر الهادئ</p>
+                        <p class="text-[11px] text-emerald-300/70">نغمة خافتة مريحة مع كل تسبيحة</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="settingSoundToggle" class="sr-only peer" checked>
+                        <div class="w-11 h-6 bg-emeraldNight-950 border border-emeraldNight-700 peer-focus:outline-none rounded-full peer peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-emerald-300 peer-checked:after:bg-emeraldNight-950 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gold-400"></div>
+                    </label>
+                </div>
+
+                <!-- خيار الاهتزاز -->
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-emerald-50">الاهتزاز الخفيف (Haptic)</p>
+                        <p class="text-[11px] text-emerald-300/70">نبضة اهتزاز لطيفة عند الضغط وإتمام المرحلة</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="settingVibrateToggle" class="sr-only peer" checked>
+                        <div class="w-11 h-6 bg-emeraldNight-950 border border-emeraldNight-700 peer-focus:outline-none rounded-full peer peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-emerald-300 peer-checked:after:bg-emeraldNight-950 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gold-400"></div>
+                    </label>
+                </div>
+
+                <!-- خيار التنبيه الصوتي التلقائي عند الانتقال لمرحلة جديدة -->
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm font-medium text-emerald-50">نغمة الانتقال بين المراحل</p>
+                        <p class="text-[11px] text-emerald-300/70">تنبيه صوتي دافئ عند اكتمال كل مرحلة</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="settingStageChimeToggle" class="sr-only peer" checked>
+                        <div class="w-11 h-6 bg-emeraldNight-950 border border-emeraldNight-700 peer-focus:outline-none rounded-full peer peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-emerald-300 peer-checked:after:bg-emeraldNight-950 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gold-400"></div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- قسم التذكير الليلي اليومي (بنظام 12 ساعة) -->
+            <div class="bg-emeraldNight-900 border border-emeraldNight-800 rounded-3xl p-4 space-y-3.5">
+                <div class="flex items-center justify-between border-b border-emeraldNight-800 pb-2.5">
+                    <div>
+                        <h2 class="text-sm font-bold text-gold-300">التذكير الليلي اليومي</h2>
+                        <p class="text-[11px] text-emerald-300/70">تنبيه لطيف قبل موعد نومك المعتاد</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="settingReminderToggle" class="sr-only peer">
+                        <div class="w-11 h-6 bg-emeraldNight-950 border border-emeraldNight-700 peer-focus:outline-none rounded-full peer peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:right-[2px] after:bg-emerald-300 peer-checked:after:bg-emeraldNight-950 after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-gold-400"></div>
+                    </label>
+                </div>
+
+                <!-- محدد الوقت بنظام 12 ساعة -->
+                <div class="flex items-center justify-between gap-2 pt-1">
+                    <span class="text-xs text-emerald-200">موعد التذكير:</span>
+                    <div class="flex items-center gap-1.5" dir="ltr">
+                        <select id="reminderHour" class="bg-emeraldNight-950 border border-emeraldNight-700 rounded-xl px-2.5 py-2 text-sm text-emerald-50 font-bold focus:outline-none focus:border-gold-400">
+                            <option value="1">01</option><option value="2">02</option><option value="3">03</option>
+                            <option value="4">04</option><option value="5">05</option><option value="6">06</option>
+                            <option value="7">07</option><option value="8">08</option><option value="9">09</option>
+                            <option value="10" selected>10</option><option value="11">11</option><option value="12">12</option>
+                        </select>
+                        <span class="text-gold-400 font-bold">:</span>
+                        <select id="reminderMinute" class="bg-emeraldNight-950 border border-emeraldNight-700 rounded-xl px-2.5 py-2 text-sm text-emerald-50 font-bold focus:outline-none focus:border-gold-400">
+                            <option value="00">00</option><option value="15">15</option>
+                            <option value="30" selected>30</option><option value="45">45</option>
+                        </select>
+                        <select id="reminderPeriod" class="bg-emeraldNight-950 border border-emeraldNight-700 rounded-xl px-2.5 py-2 text-sm text-gold-300 font-bold focus:outline-none focus:border-gold-400">
+                            <option value="PM" selected>م</option>
+                            <option value="AM">ص</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-1">
+                    <span id="reminderStatusBadge" class="text-[11px] text-emerald-400">التذكير متوقف حالياً</span>
+                    <button id="saveReminderBtn" class="px-4 py-2 rounded-xl bg-emeraldNight-800 hover:bg-emeraldNight-700 border border-gold-500/30 text-xs font-bold text-gold-300 active:scale-95 transition">
+                        حفظ الموعد
+                    </button>
+                </div>
+            </div>
+
+            <!-- قسم المشاركة وإدارة البيانات -->
+            <div class="bg-emeraldNight-900 border border-emeraldNight-800 rounded-3xl p-4 space-y-3">
+                <button id="shareAppBtn" class="w-full py-3 px-4 rounded-2xl bg-emeraldNight-800 hover:bg-emeraldNight-700 border border-emeraldNight-700 flex items-center justify-between text-sm font-medium text-emerald-50 active:scale-98 transition">
+                    <span class="flex items-center gap-2.5">
+                        <svg class="w-4 h-4 text-gold-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                        <span>مشاركة التطبيق / نسخ الرابط</span>
+                    </span>
+                    <span class="text-xs text-gold-400">انشر الخير</span>
+                </button>
+
+                <button id="wipeAllDataBtn" class="w-full py-3 px-4 rounded-2xl bg-rose-950/30 hover:bg-rose-950/50 border border-rose-500/25 flex items-center justify-between text-sm font-medium text-rose-300 active:scale-98 transition">
+                    <span class="flex items-center gap-2.5">
+                        <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                        <span>إعادة ضبط كافة البيانات والسجل</span>
+                    </span>
+                </button>
+            </div>
+
+            <p class="text-center text-[11px] text-emerald-400/60 pb-2">
+                الإصدار 1.0 • جاهز للعمل بدون إنترنت (Offline PWA / Android)
+            </p>
+        </section>
+    </main>
+
+    <!-- شريط التنقل السفلي (Bottom Navigation Bar) -->
+    <nav class="fixed bottom-0 inset-x-0 z-40 bg-emeraldNight-950/95 backdrop-blur-xl border-t border-emeraldNight-800/90 bottom-nav">
+        <div class="max-w-lg mx-auto grid grid-cols-3 pt-2 px-2">
+            <!-- تبويب الجلسة -->
+            <button data-tab="session" class="nav-btn active flex flex-col items-center justify-center gap-1 py-1 text-gold-300 transition-colors">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>
+                </svg>
+                <span class="text-[11px] font-bold">الجلسة</span>
+            </button>
+
+            <!-- تبويب الجدول والإحصائيات -->
+            <button data-tab="stats" class="nav-btn flex flex-col items-center justify-center gap-1 py-1 text-emerald-400/70 hover:text-emerald-200 transition-colors">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+                </svg>
+                <span class="text-[11px] font-medium">الجدول والإحصائيات</span>
+            </button>
+
+            <!-- تبويب الإعدادات -->
+            <button data-tab="settings" class="nav-btn flex flex-col items-center justify-center gap-1 py-1 text-emerald-400/70 hover:text-emerald-200 transition-colors">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+                </svg>
+                <span class="text-[11px] font-medium">الإعدادات</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- نافذة تأكيد مخصصة داخل التطبيق (بديل أنيق لـ confirm) -->
+    <div id="customConfirmModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-5">
+        <div class="bg-emeraldNight-900 border border-emeraldNight-700 rounded-3xl max-w-xs w-full p-6 text-center shadow-2xl">
+            <h3 id="confirmModalTitle" class="text-base font-bold text-emerald-50 mb-2">تأكيد الإجراء</h3>
+            <p id="confirmModalDesc" class="text-xs text-emerald-300/80 leading-relaxed mb-5">هل أنت متأكد من المتابعة؟</p>
+            <div class="flex gap-2.5">
+                <button id="confirmModalYes" class="flex-1 py-2.5 rounded-xl bg-rose-500/20 border border-rose-500/40 text-rose-200 text-xs font-bold active:scale-95 transition">نعم، متأكد</button>
+                <button id="confirmModalNo" class="flex-1 py-2.5 rounded-xl bg-emeraldNight-800 text-emerald-200 text-xs font-medium active:scale-95 transition">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- إشعار منبثق صغير (Toast Notification) -->
+    <div id="toastBanner" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-emeraldNight-800 border border-gold-400/50 text-emerald-50 px-4 py-2.5 rounded-2xl shadow-xl text-xs font-medium opacity-0 pointer-events-none transition-all duration-300 flex items-center gap-2 whitespace-nowrap">
+        <span class="w-2 h-2 rounded-full bg-gold-400"></span>
+        <span id="toastMessage">تم الحفظ بنجاح</span>
+    </div>
+
+    <!-- لافتة التذكير الليلي داخل التطبيق (تظهر عند حلول وقت التذكير) -->
+    <div id="inAppReminderBanner" class="fixed top-4 inset-x-4 max-w-md mx-auto z-50 bg-gradient-to-l from-emeraldNight-800 to-emeraldNight-900 border border-gold-400/60 rounded-2xl p-4 shadow-2xl hidden">
+        <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gold-500/20 text-gold-300 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                </div>
+                <div>
+                    <h4 class="text-xs font-bold text-gold-300">حان موعد جلسة الاستغفار قبل النوم</h4>
+                    <p class="text-[11px] text-emerald-100/80 mt-0.5">اختم يومك بدقائق من السكينة والاستغفار.</p>
+                </div>
+            </div>
+            <button id="dismissReminderBtn" class="text-xs text-emerald-300 hover:text-white px-2 py-1">إغلاق</button>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * بيانات المراحل الست لجلسة الاستغفار قبل النوم
+         * المجموع الكلي: 10 + 3 + 10 + 100 + 3 + 3 = 129
+         */
+        const STAGES = [
+            {
+                id: 1,
+                title: "التهيئة والصلاة على النبي ﷺ",
+                target: 10,
+                text: "«اللَّهُمَّ صَلِّ وَسَلِّمْ وَبَارِكْ عَلَى نَبِيِّنَا مُحَمَّدٍ»",
+                virtue: "افتتاح الجلسة بالصلاة على النبي ﷺ سبب لانشراح الصدر وقبول الدعاء."
+            },
+            {
+                id: 2,
+                title: "سيد الاستغفار",
+                target: 3,
+                text: "«اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ»",
+                virtue: "من قالها من الليل وهو موقن بها فمات من ليلته دخل الجنة."
+            },
+            {
+                id: 3,
+                title: "الاستغفار الجامع",
+                target: 10,
+                text: "«أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ الَّذِي لَا إِلَهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ وَأَتُوبُ إِلَيْهِ»",
+                virtue: "توسّل إلى الله باسمه الحي القيوم أن يمحو زلّات يومك."
+            },
+            {
+                id: 4,
+                title: "الاستغفار المطلق",
+                target: 100,
+                text: "«أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ وَأَتُوبُ إِلَيْهِ»",
+                virtue: "استشعر في أول 50 مرة الندم على التقصير، وفي الـ 50 الثانية سعة رحمة الله."
+            },
+            {
+                id: 5,
+                title: "الاستغفار للمؤمنين",
+                target: 3,
+                text: "«اللَّهُمَّ اغْفِرْ لِي وَلِوَالِدَيَّ وَلِلْمُؤْمِنِينَ وَالْمُؤْمِنَاتِ الْأَحْيَاءِ مِنْهُمْ وَالْأَمْوَاتِ»",
+                virtue: "إشراك الوالدين والمؤمنين في الاستغفار يضاعف الأجر ويؤلف القلوب."
+            },
+            {
+                id: 6,
+                title: "دعاء النوم وكفارة المجلس",
+                target: 3,
+                text: "«سُبْحَانَكَ اللَّهُمَّ وَبِحَمْدِكَ، أَشْهَدُ أَنْ لَا إِلَهَ إِلَّا أَنْتَ، أَسْتَغْفِرُكَ وَأَتُوبُ إِلَيْكَ • بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا»",
+                virtue: "ختام المجلس بالتسبيح والتوحيد والنوم على فطرة الإسلام."
+            }
+        ];
+
+        const TOTAL_SESSION_TARGET = STAGES.reduce((acc, s) => acc + s.target, 0); // 129
+        const STORAGE_KEY = 'istighfar_before_sleep_v1';
+
+        // الحالة الافتراضية للتطبيق
+        const defaultState = {
+            hasSeenWelcome: false,
+            currentStageIndex: 0,
+            stageCounts: [0, 0, 0, 0, 0, 0],
+            fontSize: 25,
+            stats: {
+                completedSessions: 0,
+                totalIstighfarAllTime: 0,
+                streakDays: 0,
+                lastCompletedDate: null
+            },
+            settings: {
+                soundClick: true,
+                vibrate: true,
+                stageChime: true,
+                reminderEnabled: false,
+                reminderHour: "10",
+                reminderMinute: "30",
+                reminderPeriod: "PM"
+            }
+        };
+
+        let appState = loadState();
+        let audioCtx = null;
+        let lastReminderTriggeredMinute = null;
+
+        // تحميل البيانات من LocalStorage بأمان
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return JSON.parse(JSON.stringify(defaultState));
+                const parsed = JSON.parse(raw);
+                return {
+                    ...defaultState,
+                    ...parsed,
+                    stats: { ...defaultState.stats, ...(parsed.stats || {}) },
+                    settings: { ...defaultState.settings, ...(parsed.settings || {}) },
+                    stageCounts: Array.isArray(parsed.stageCounts) && parsed.stageCounts.length === STAGES.length
+                        ? parsed.stageCounts
+                        : [0, 0, 0, 0, 0, 0]
+                };
+            } catch (e) {
+                return JSON.parse(JSON.stringify(defaultState));
+            }
+        }
+
+        // حفظ الحالة في LocalStorage
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
+            } catch (e) {
+                // تجاهل في حال امتلاء التخزين
+            }
+        }
+
+        // محرك الصوت النقي باستخدام Web Audio API (بدون أي ملفات خارجية)
+        function playTone(type = 'tap') {
+            try {
+                if (type === 'tap' && !appState.settings.soundClick) return;
+                if (type === 'chime' && !appState.settings.stageChime) return;
+                if (type === 'complete' && !appState.settings.stageChime) return;
+
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                if (audioCtx.state === 'suspended') {
+                    audioCtx.resume();
+                }
+
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'tap') {
+                    // نقرة خشبية خافتة جداً
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(340, now);
+                    osc.frequency.exponentialRampToValueAtTime(140, now + 0.045);
+                    gain.gain.setValueAtTime(0.055, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+                    osc.start(now);
+                    osc.stop(now + 0.045);
+                } else if (type === 'chime') {
+                    // نغمة هادئة للانتقال بين المراحل
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.exponentialRampToValueAtTime(659.25, now + 0.25); // E5
+                    gain.gain.setValueAtTime(0.07, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                    osc.start(now);
+                    osc.stop(now + 0.45);
+                } else if (type === 'complete') {
+                    // وتر هادئ عند إتمام الجلسة بالكامل
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.setValueAtTime(554.37, now + 0.15);
+                    osc.frequency.setValueAtTime(659.25, now + 0.3);
+                    gain.gain.setValueAtTime(0.08, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.8);
+                    osc.start(now);
+                    osc.stop(now + 0.8);
+                }
+            } catch (e) {}
+        }
+
+        // الاهتزاز الخفيف للأندرويد
+        function triggerHaptic(pattern = 22) {
+            if (!appState.settings.vibrate) return;
+            try {
+                if (navigator.vibrate) {
+                    navigator.vibrate(pattern);
+                }
+            } catch (e) {}
+        }
+
+        // إشعار Toast سريع
+        let toastTimer = null;
+        function showToast(msg) {
+            const banner = document.getElementById('toastBanner');
+            document.getElementById('toastMessage').textContent = msg;
+            banner.classList.remove('opacity-0', '-translate-y-2');
+            banner.classList.add('opacity-100', 'translate-y-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                banner.classList.add('opacity-0', '-translate-y-2');
+                banner.classList.remove('opacity-100', 'translate-y-0');
+            }, 2400);
+        }
+
+        // نافذة تأكيد مخصصة
+        function askConfirm(title, desc, onYes) {
+            const modal = document.getElementById('customConfirmModal');
+            document.getElementById('confirmModalTitle').textContent = title;
+            document.getElementById('confirmModalDesc').textContent = desc;
+            modal.classList.remove('hidden');
+
+            const yesBtn = document.getElementById('confirmModalYes');
+            const noBtn = document.getElementById('confirmModalNo');
+
+            const cleanup = () => modal.classList.add('hidden');
+            yesBtn.onclick = () => { cleanup(); onYes(); };
+            noBtn.onclick = cleanup;
+        }
+
+        // تحديث واجهة الجلسة بالكامل
+        const CIRCLE_CIRCUMFERENCE = 2 * Math.PI * 88;
+        const progressRing = document.getElementById('progressRing');
+        progressRing.style.strokeDasharray = `${CIRCLE_CIRCUMFERENCE} ${CIRCLE_CIRCUMFERENCE}`;
+
+        function renderSessionUI() {
+            const idx = appState.currentStageIndex;
+            const stage = STAGES[idx];
+            const count = appState.stageCounts[idx];
+            const totalDoneInSession = appState.stageCounts.reduce((a, b) => a + b, 0);
+
+            // تحديث الشريط العلوي للجلسة
+            document.getElementById('stageStepLabel').textContent = `المرحلة ${stage.id} من ${STAGES.length}`;
+            document.getElementById('sessionTotalProgressText').textContent = `${totalDoneInSession} / ${TOTAL_SESSION_TARGET} إجمالي الجلسة`;
+            document.getElementById('headerStreakCount').textContent = appState.stats.streakDays;
+
+            // رسم مقاطع المراحل الست
+            const segmentsEl = document.getElementById('stageSegments');
+            segmentsEl.innerHTML = '';
+            STAGES.forEach((s, i) => {
+                const seg = document.createElement('button');
+                const isDone = appState.stageCounts[i] >= s.target;
+                const isCurrent = i === idx;
+                seg.className = `h-2 rounded-full transition-all ${
+                    isCurrent ? 'bg-gold-300 ring-2 ring-gold-400/40' :
+                    isDone ? 'bg-emerald-500' : 'bg-emeraldNight-800'
+                }`;
+                seg.title = s.title;
+                seg.onclick = () => {
+                    appState.currentStageIndex = i;
+                    saveState();
+                    renderSessionUI();
+                };
+                segmentsEl.appendChild(seg);
+            });
+
+            // التحقق هل اكتملت الجلسة بالكامل
+            const isAllCompleted = STAGES.every((s, i) => appState.stageCounts[i] >= s.target);
+            const activeView = document.getElementById('activeSessionView');
+            const completedView = document.getElementById('completedSessionView');
+
+            if (isAllCompleted) {
+                activeView.classList.add('hidden');
+                completedView.classList.remove('hidden');
+            } else {
+                completedView.classList.add('hidden');
+                activeView.classList.remove('hidden');
+
+                // تحديث بطاقة الذكر
+                document.getElementById('currentStageTitle').textContent = stage.title;
+                const dhikrEl = document.getElementById('dhikrText');
+                dhikrEl.textContent = stage.text;
+                dhikrEl.style.fontSize = `${appState.fontSize}px`;
+                document.getElementById('dhikrVirtue').textContent = stage.virtue;
+
+                // تحديث العداد الدائري
+                document.getElementById('currentCountNum').textContent = count;
+                document.getElementById('targetCountNum').textContent = stage.target;
+                const rem = Math.max(0, stage.target - count);
+                document.getElementById('remainingHint').textContent = rem === 0 ? 'مكتملة ✓' : `المتبقي: ${rem}`;
+
+                const ratio = Math.min(count / stage.target, 1);
+                progressRing.style.strokeDashoffset = CIRCLE_CIRCUMFERENCE - ratio * CIRCLE_CIRCUMFERENCE;
+            }
+        }
+
+        // تحديث تبويب الجدول والإحصائيات
+        function renderStatsAndScheduleUI() {
+            document.getElementById('statCompletedSessions').textContent = appState.stats.completedSessions;
+            document.getElementById('statTotalIstighfar').textContent = appState.stats.totalIstighfarAllTime;
+            document.getElementById('statStreakDays').textContent = appState.stats.streakDays;
+
+            const listEl = document.getElementById('scheduleCardsList');
+            listEl.innerHTML = '';
+
+            STAGES.forEach((stage, i) => {
+                const count = appState.stageCounts[i];
+                const isCompleted = count >= stage.target;
+                const isCurrent = i === appState.currentStageIndex && !isCompleted;
+
+                let statusBadge = '';
+                let cardBorder = 'border-emeraldNight-800';
+                if (isCompleted) {
+                    statusBadge = `<span class="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-bold">مكتملة ✓</span>`;
+                    cardBorder = 'border-emerald-500/30';
+                } else if (isCurrent) {
+                    statusBadge = `<span class="text-[11px] px-2.5 py-0.5 rounded-full bg-gold-500/20 text-gold-300 border border-gold-400/40 font-bold">جارية الآن</span>`;
+                    cardBorder = 'border-gold-500/50';
+                } else {
+                    statusBadge = `<span class="text-[11px] px-2.5 py-0.5 rounded-full bg-emeraldNight-950 text-emerald-400/70 border border-emeraldNight-800">قادمة</span>`;
+                }
+
+                const card = document.createElement('div');
+                card.className = `bg-emeraldNight-900/90 border ${cardBorder} rounded-2xl p-4 cursor-pointer active:scale-99 transition`;
+                card.innerHTML = `
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-6 h-6 rounded-lg bg-emeraldNight-800 text-gold-300 text-xs font-bold flex items-center justify-center">${stage.id}</span>
+                            <h3 class="text-xs font-bold text-emerald-50">${stage.title}</h3>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold text-gold-300 tabular-nums">${count}/${stage.target}</span>
+                            ${statusBadge}
+                        </div>
+                    </div>
+                    <p class="font-serif text-base text-emerald-200/85 line-clamp-2 leading-relaxed">${stage.text}</p>
+                `;
+                card.onclick = () => {
+                    appState.currentStageIndex = i;
+                    saveState();
+                    switchTab('session');
+                };
+                listEl.appendChild(card);
+            });
+        }
+
+        // تحديث تبويب الإعدادات
+        function renderSettingsUI() {
+            document.getElementById('settingSoundToggle').checked = appState.settings.soundClick;
+            document.getElementById('settingVibrateToggle').checked = appState.settings.vibrate;
+            document.getElementById('settingStageChimeToggle').checked = appState.settings.stageChime;
+            document.getElementById('settingReminderToggle').checked = appState.settings.reminderEnabled;
+
+            document.getElementById('reminderHour').value = appState.settings.reminderHour;
+            document.getElementById('reminderMinute').value = appState.settings.reminderMinute;
+            document.getElementById('reminderPeriod').value = appState.settings.reminderPeriod;
+
+            updateReminderStatusLabel();
+        }
+
+        function updateReminderStatusLabel() {
+            const badge = document.getElementById('reminderStatusBadge');
+            if (appState.settings.reminderEnabled) {
+                const pText = appState.settings.reminderPeriod === 'PM' ? 'مساءً' : 'صباحاً';
+                badge.textContent = `مفعّل يومياً الساعة ${appState.settings.reminderHour}:${appState.settings.reminderMinute} ${pText}`;
+                badge.className = 'text-[11px] text-gold-300 font-medium';
+            } else {
+                badge.textContent = 'التذكير متوقف حالياً';
+                badge.className = 'text-[11px] text-emerald-400/70';
+            }
+        }
+
+        // تأثير التموج على زر العداد
+        function spawnRipple(e) {
+            const btn = document.getElementById('tapCounterBtn');
+            const ripple = document.createElement('span');
+            const size = Math.max(btn.clientWidth, btn.clientHeight);
+            ripple.style.width = ripple.style.height = `${size}px`;
+
+            if (e && e.clientX) {
+                const rect = btn.getBoundingClientRect();
+                ripple.style.left = `${e.clientX - rect.left - size / 2}px`;
+                ripple.style.top = `${e.clientY - rect.top - size / 2}px`;
+            } else {
+                ripple.style.left = '0px';
+                ripple.style.top = '0px';
+            }
+            ripple.className = 'tap-ripple';
+            btn.appendChild(ripple);
+            setTimeout(() => ripple.remove(), 650);
+        }
+
+        // منطق النقر على العداد الذكي
+        function handleCounterTap(e) {
+            spawnRipple(e);
+            const idx = appState.currentStageIndex;
+            const stage = STAGES[idx];
+
+            if (appState.stageCounts[idx] < stage.target) {
+                appState.stageCounts[idx]++;
+                appState.stats.totalIstighfarAllTime++;
+                saveState();
+
+                if (appState.stageCounts[idx] === stage.target) {
+                    // اكتملت المرحلة الحالية!
+                    triggerHaptic([35, 45, 35]);
+                    renderSessionUI();
+
+                    const allDone = STAGES.every((s, i) => appState.stageCounts[i] >= s.target);
+                    if (allDone) {
+                        playTone('complete');
+                    } else {
+                        playTone('chime');
+                        // انتقال تلقائي سلس للمرحلة غير المكتملة التالية
+                        setTimeout(() => {
+                            const nextIncomplete = STAGES.findIndex((s, i) => appState.stageCounts[i] < s.target);
+                            if (nextIncomplete !== -1) {
+                                appState.currentStageIndex = nextIncomplete;
+                                saveState();
+                                renderSessionUI();
+                            }
+                        }, 550);
+                    }
+                } else {
+                    playTone('tap');
+                    triggerHaptic(20);
+                    renderSessionUI();
+                }
+            }
+        }
+
+        // تحديث سلسلة الأيام المتتالية (Daily Streak) عند إتمام الجلسة
+        function updateDailyStreakOnComplete() {
+            const today = new Date().toISOString().split('T')[0];
+            const lastDate = appState.stats.lastCompletedDate;
+
+            if (lastDate !== today) {
+                const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+                if (lastDate === yesterday) {
+                    appState.stats.streakDays += 1;
+                } else {
+                    appState.stats.streakDays = 1;
+                }
+                appState.stats.lastCompletedDate = today;
+            }
+            appState.stats.completedSessions += 1;
+        }
+
+        // التبديل بين التبويبات السفلية
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                const isTarget = btn.dataset.tab === tabName;
+                btn.classList.toggle('text-gold-300', isTarget);
+                btn.classList.toggle('text-emerald-400/70', !isTarget);
+                btn.querySelector('span').classList.toggle('font-bold', isTarget);
+                btn.querySelector('span').classList.toggle('font-medium', !isTarget);
+            });
+
+            if (tabName === 'session') renderSessionUI();
+            if (tabName === 'stats') renderStatsAndScheduleUI();
+            if (tabName === 'settings') renderSettingsUI();
+        }
+
+        // فحص التذكير الليلي كل 15 ثانية
+        function checkNightReminder() {
+            if (!appState.settings.reminderEnabled) return;
+            const now = new Date();
+            let hours = now.getHours();
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const period = hours >= 12 ? 'PM' : 'AM';
+            hours = hours % 12;
+            hours = hours ? hours : 12;
+            const hourStr = String(hours);
+
+            const currentKey = `${hourStr}:${minutes}:${period}`;
+            if (
+                hourStr === appState.settings.reminderHour &&
+                minutes === appState.settings.reminderMinute &&
+                period === appState.settings.reminderPeriod &&
+                lastReminderTriggeredMinute !== currentKey
+            ) {
+                lastReminderTriggeredMinute = currentKey;
+                playTone('chime');
+                triggerHaptic([60, 80, 60]);
+                document.getElementById('inAppReminderBanner').classList.remove('hidden');
+            }
+        }
+
+        // ربط الأحداث عند تحميل الصفحة
+        document.addEventListener('DOMContentLoaded', () => {
+            // شاشة الترحيب لأول مرة
+            if (!appState.hasSeenWelcome) {
+                document.getElementById('welcomeOverlay').classList.remove('hidden');
+            }
+            document.getElementById('startAppBtn').onclick = () => {
+                appState.hasSeenWelcome = true;
+                saveState();
+                document.getElementById('welcomeOverlay').classList.add('hidden');
+            };
+
+            // النقر على العداد
+            document.getElementById('tapCounterBtn').addEventListener('click', handleCounterTap);
+
+            // تراجع (-1)
+            document.getElementById('decrementBtn').addEventListener('click', () => {
+                const idx = appState.currentStageIndex;
+                if (appState.stageCounts[idx] > 0) {
+                    appState.stageCounts[idx]--;
+                    if (appState.stats.totalIstighfarAllTime > 0) {
+                        appState.stats.totalIstighfarAllTime--;
+                    }
+                    saveState();
+                    renderSessionUI();
+                    showToast('تم التراجع خطوة واحدة');
+                }
+            });
+
+            // إعادة ضبط الجلسة الحالية
+            document.getElementById('resetSessionConfirmBtn').addEventListener('click', () => {
+                askConfirm(
+                    'إعادة ضبط الجلسة الحالية؟',
+                    'سيتم تصفير عدّاد المراحل الست للبدء من جديد (تبقى إحصائياتك العامة محفوظة).',
+                    () => {
+                        appState.stageCounts = [0, 0, 0, 0, 0, 0];
+                        appState.currentStageIndex = 0;
+                        saveState();
+                        renderSessionUI();
+                        showToast('تمت إعادة ضبط الجلسة');
+                    }
+                );
+            });
+
+            // تكبير وتصغير خط الذكر
+            document.getElementById('fontIncreaseBtn').addEventListener('click', () => {
+                if (appState.fontSize < 34) {
+                    appState.fontSize += 2;
+                    saveState();
+                    renderSessionUI();
+                }
+            });
+            document.getElementById('fontDecreaseBtn').addEventListener('click', () => {
+                if (appState.fontSize > 18) {
+                    appState.fontSize -= 2;
+                    saveState();
+                    renderSessionUI();
+                }
+            });
+
+            // إتمام وحفظ في السجل
+            document.getElementById('saveAndFinishBtn').addEventListener('click', () => {
+                updateDailyStreakOnComplete();
+                appState.stageCounts = [0, 0, 0, 0, 0, 0];
+                appState.currentStageIndex = 0;
+                saveState();
+                renderSessionUI();
+                showToast('تم حفظ الجلسة في سجلك وتحديث سلسلة أيامك!');
+            });
+
+            // التنقل بين التبويبات السفلية
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+            });
+
+            // إعدادات الصوت والاهتزاز
+            document.getElementById('settingSoundToggle').addEventListener('change', (e) => {
+                appState.settings.soundClick = e.target.checked;
+                saveState();
+                if (e.target.checked) playTone('tap');
+            });
+            document.getElementById('settingVibrateToggle').addEventListener('change', (e) => {
+                appState.settings.vibrate = e.target.checked;
+                saveState();
+                if (e.target.checked) triggerHaptic(30);
+            });
+            document.getElementById('settingStageChimeToggle').addEventListener('change', (e) => {
+                appState.settings.stageChime = e.target.checked;
+                saveState();
+                if (e.target.checked) playTone('chime');
+            });
+
+            // إعدادات التذكير الليلي
+            document.getElementById('settingReminderToggle').addEventListener('change', (e) => {
+                appState.settings.reminderEnabled = e.target.checked;
+                saveState();
+                updateReminderStatusLabel();
+                if (e.target.checked && 'Notification' in window && Notification.permission === 'default') {
+                    Notification.requestPermission();
+                }
+                showToast(e.target.checked ? 'تم تفعيل التذكير الليلي' : 'تم إيقاف التذكير الليلي');
+            });
+
+            document.getElementById('saveReminderBtn').addEventListener('click', () => {
+                appState.settings.reminderHour = document.getElementById('reminderHour').value;
+                appState.settings.reminderMinute = document.getElementById('reminderMinute').value;
+                appState.settings.reminderPeriod = document.getElementById('reminderPeriod').value;
+                appState.settings.reminderEnabled = true;
+                document.getElementById('settingReminderToggle').checked = true;
+                saveState();
+                updateReminderStatusLabel();
+                showToast('تم حفظ موعد التذكير الليلي بنجاح');
+            });
+
+            document.getElementById('dismissReminderBtn').addEventListener('click', () => {
+                document.getElementById('inAppReminderBanner').classList.add('hidden');
+            });
+
+            // مشاركة التطبيق / نسخ الرابط (متوافق مع WebView و iFrame)
+            document.getElementById('shareAppBtn').addEventListener('click', async () => {
+                const shareText = 'تطبيق "استغفارك قبل نومك" - جلسة استغفار ليلية هادئة مع عداد ذكي. اختم يومك بالسكينة والمغفرة.';
+                const shareUrl = window.location.href;
+
+                if (navigator.share) {
+                    try {
+                        await navigator.share({ title: 'استغفارك قبل نومك', text: shareText, url: shareUrl });
+                        return;
+                    } catch (e) {}
+                }
+
+                // نسخ احتياطي متوافق مع كافة المتصفحات و WebView
+                const tempInput = document.createElement('textarea');
+                tempInput.value = `${shareText}\n${shareUrl}`;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand('copy');
+                document.body.removeChild(tempInput);
+                showToast('تم نسخ رسالة ورابط التطبيق للمشاركة');
+            });
+
+            // إعادة ضبط كافة البيانات
+            document.getElementById('wipeAllDataBtn').addEventListener('click', () => {
+                askConfirm(
+                    'حذف كافة البيانات والسجل؟',
+                    'سيتم مسح جميع الإحصائيات وسلسلة الأيام المتتالية والعودة لحالة المصنع.',
+                    () => {
+                        localStorage.removeItem(STORAGE_KEY);
+                        appState = JSON.parse(JSON.stringify(defaultState));
+                        appState.hasSeenWelcome = true;
+                        saveState();
+                        renderSessionUI();
+                        renderStatsAndScheduleUI();
+                        renderSettingsUI();
+                        showToast('تمت إعادة ضبط التطبيق بالكامل');
+                    }
+                );
+            });
+
+            // التشغيل الأولي للواجهة وفحص التذكير الدوري
+            renderSessionUI();
+            setInterval(checkNightReminder, 15000);
+
+            // توليد Manifest وأيقونة SVG مدمجة لدعم التثبيت المباشر كتطبيق على الهاتف
+            try {
+                const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#040D0A"/><circle cx="256" cy="256" r="190" fill="none" stroke="#E5B95C" stroke-width="10" stroke-opacity="0.3"/><path d="M268 140a110 110 0 1 0 118 145 92 92 0 1 1-118-145z" fill="#FCD34D"/><path d="M350 145v36M332 163h36" stroke="#FDE68A" stroke-width="10" stroke-linecap="round"/></svg>`;
+                const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(iconSvg);
+                const manifest = {
+                    name: "استغفارك قبل نومك",
+                    short_name: "استغفارك",
+                    description: "جلسة استغفار ليلية هادئة مع عداد ذكي",
+                    start_url: "./",
+                    display: "standalone",
+                    background_color: "#040D0A",
+                    theme_color: "#040D0A",
+                    dir: "rtl",
+                    lang: "ar",
+                    icons: [
+                        { src: iconUrl, sizes: "192x192", type: "image/svg+xml", purpose: "any maskable" },
+                        { src: iconUrl, sizes: "512x512", type: "image/svg+xml", purpose: "any maskable" }
+                    ]
+                };
+                const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+                document.getElementById('pwaManifestLink').href = URL.createObjectURL(manifestBlob);
+            } catch (e) {}
+        });
+    </script>
+</body>
+</html>
